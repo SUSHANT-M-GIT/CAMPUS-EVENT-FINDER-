@@ -388,13 +388,14 @@ export default function AdminDashboardPage() {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'create' | 'events' | 'attendance'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'events' | 'attendance'>('overview');
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createStep, setCreateStep] = useState(1);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [regCounts, setRegCounts] = useState<Record<string, number>>({});
   const [form, setForm] = useState(defaultForm);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [additionalSettingsOpen, setAdditionalSettingsOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
@@ -564,6 +565,7 @@ export default function AdminDashboardPage() {
       clearForm();
       await loadEvents();
       setActiveTab('events');
+      setCreateModalOpen(false);
     } catch (error: unknown) {
       const err = error as { response?: { data?: { msg?: string } } };
       setFeedback({ type: 'error', message: err.response?.data?.msg || 'Failed to save event.' });
@@ -590,7 +592,9 @@ export default function AdminDashboardPage() {
       attendanceEnabled: ev.attendanceEnabled ?? true,
       certificatesEnabled: ev.certificatesEnabled ?? false,
     });
-    setActiveTab('create');
+    setActiveTab('overview');
+    setCreateModalOpen(true);
+    setCreateStep(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -725,7 +729,14 @@ export default function AdminDashboardPage() {
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1 }}>
           <NavItem id="overview" icon={<LayoutDashboard size={16} />} label="Overview" />
-          <NavItem id="create" icon={<PlusCircle size={16} />} label="Create Event" />
+          <button
+            type="button"
+            onClick={() => { setCreateModalOpen(true); setCreateStep(1); clearForm(); }}
+            className="admin-nav-item"
+            style={{ display: 'flex', alignItems: 'center', gap: 10 }}
+          >
+            <PlusCircle size={16} /> Create Event
+          </button>
           <NavItem id="events" icon={<Calendar size={16} />} label="My Events" />
           <NavItem id="attendance" icon={<QrCode size={16} />} label="Attendance" />
         </nav>
@@ -779,7 +790,6 @@ export default function AdminDashboardPage() {
         <div className="admin-header">
           <h1>
             {activeTab === 'overview' && 'Dashboard'}
-            {activeTab === 'create' && (editingId ? 'Update Event' : 'Create Event')}
             {activeTab === 'events' && 'My Events'}
             {activeTab === 'attendance' && 'Attendance'}
           </h1>
@@ -931,7 +941,7 @@ export default function AdminDashboardPage() {
               >
                 <h3 style={{ margin: 0, fontSize: '1rem' }}>Event Summary</h3>
                 <button
-                  onClick={() => setActiveTab('create')}
+                  onClick={() => { setCreateModalOpen(true); setCreateStep(1); }}
                   className="btn btn-gradient"
                   style={{ padding: '8px 18px', fontSize: '0.82rem' }}
                 >
@@ -1141,62 +1151,200 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/*  CREATE / EDIT TAB  */}
-        {activeTab === 'create' && (
-          <div className="event-form-shell anim-fade-up">
-            <div className="event-form-intro">
-              <p>{editingId ? 'Update the event details below.' : 'Add the essentials first, then fine-tune the details when you are ready.'}</p>
+        {/*  3-STEP CREATE / EDIT MODAL  */}
+        {createModalOpen && (
+          <div
+            style={{
+              position: 'fixed', inset: 0, zIndex: 200,
+              background: 'rgba(9,9,18,0.75)', backdropFilter: 'blur(8px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+            }}
+            onClick={(e) => { if (e.target === e.currentTarget) { setCreateModalOpen(false); clearForm(); } }}
+          >
+            <div style={{
+              width: '100%', maxWidth: 560, background: 'var(--surface-2)',
+              borderRadius: 24, border: '1px solid var(--border)',
+              boxShadow: '0 32px 80px rgba(0,0,0,0.5)',
+              display: 'flex', flexDirection: 'column', maxHeight: '90vh', overflow: 'hidden',
+            }}>
+              {/* Modal header */}
+              <div style={{ padding: '22px 28px 0', flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+                  <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)' }}>
+                    {editingId ? 'Update Event' : 'Create Event'}
+                  </h2>
+                  <button type="button" onClick={() => { setCreateModalOpen(false); clearForm(); }}
+                    style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1.3rem', lineHeight: 1, padding: 4 }}>
+                    ✕
+                  </button>
+                </div>
+
+                {/* Step progress bar */}
+                <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+                  {[
+                    { n: 1, label: 'Basics' },
+                    { n: 2, label: 'Schedule' },
+                    { n: 3, label: 'Settings' },
+                  ].map((s) => (
+                    <div key={s.n} style={{ flex: 1, cursor: createStep > s.n ? 'pointer' : 'default' }}
+                      onClick={() => { if (createStep > s.n) setCreateStep(s.n); }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <div style={{
+                          width: 24, height: 24, borderRadius: '50%', display: 'flex',
+                          alignItems: 'center', justifyContent: 'center',
+                          fontSize: '0.72rem', fontWeight: 700, flexShrink: 0,
+                          background: createStep === s.n ? 'var(--primary)' : createStep > s.n ? '#22c55e' : 'var(--card-bg)',
+                          color: createStep >= s.n ? '#fff' : 'var(--text-dim)',
+                          border: `2px solid ${createStep === s.n ? 'var(--primary)' : createStep > s.n ? '#22c55e' : 'var(--border)'}`,
+                          transition: 'all 0.2s',
+                        }}>
+                          {createStep > s.n ? '✓' : s.n}
+                        </div>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: createStep === s.n ? 'var(--text)' : 'var(--text-muted)' }}>
+                          {s.label}
+                        </span>
+                      </div>
+                      <div style={{ height: 3, borderRadius: 99, background: createStep >= s.n ? 'var(--primary)' : 'var(--border)', transition: 'background 0.2s' }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Scrollable form body */}
+              <form onSubmit={handleSubmit} style={{ display: 'contents' }}>
+                <div style={{ padding: '0 28px 8px', overflowY: 'auto', flex: 1 }}>
+
+                  {/* STEP 1 — Basics */}
+                  {createStep === 1 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
+                      <Field label="Event title *">
+                        <input name="title" value={form.title} onChange={handleChange} placeholder="e.g. Annual Hackathon 2025" style={inputStyle} required />
+                      </Field>
+                      <Field label="Short summary">
+                        <textarea name="about" value={form.about} onChange={handleChange} placeholder="A one-liner shown on event cards (max 30 words)" style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} />
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{form.about.trim() ? form.about.trim().split(/\s+/).length : 0} / 30 words</span>
+                      </Field>
+                      <Field label="Full description *">
+                        <textarea name="description" value={form.description} onChange={handleChange} placeholder="Describe what attendees can expect" style={{ ...inputStyle, minHeight: 110, resize: 'vertical' }} required />
+                      </Field>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <Field label="Category">
+                          <select name="type" value={form.type} onChange={handleChange} style={selectStyle}>
+                            {['hackathon','tech','seminar','games','movie','other'].map((t) => (
+                              <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                            ))}
+                          </select>
+                        </Field>
+                        <Field label="Venue *">
+                          <input name="location" value={form.location} onChange={handleChange} placeholder="Room / Building" style={inputStyle} required />
+                        </Field>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 2 — Schedule */}
+                  {createStep === 2 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <Field label="Event date *">
+                          <input type="date" name="date" value={form.date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} style={inputStyle} required />
+                        </Field>
+                        <Field label="Event time *">
+                          <input type="time" name="time" value={form.time} onChange={handleChange} style={inputStyle} required />
+                        </Field>
+                      </div>
+                      <Field label="Registration deadline *">
+                        <input type="datetime-local" name="registrationDeadline" value={form.registrationDeadline} onChange={handleChange} min={new Date().toISOString().slice(0,16)} style={inputStyle} required />
+                      </Field>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <Field label="Max registrations *">
+                          <input type="number" name="maxRegistrations" value={form.maxRegistrations} onChange={handleChange} min={1} style={inputStyle} required />
+                        </Field>
+                        <Field label="Who can register?">
+                          <select name="eligibility" value={form.eligibility} onChange={handleChange} style={selectStyle}>
+                            <option value="all">All colleges</option>
+                            <option value="own_college">My college only</option>
+                          </select>
+                        </Field>
+                      </div>
+                      <Field label="Participation type">
+                        <select name="eventType" value={form.eventType} onChange={handleChange} style={selectStyle}>
+                          <option value="individual">Individual</option>
+                          <option value="team">Team</option>
+                        </select>
+                      </Field>
+                      {form.eventType === 'team' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                          <Field label="Min team size">
+                            <input type="number" name="minTeamSize" min={2} value={form.minTeamSize ?? ''} onChange={handleChange} style={inputStyle} />
+                          </Field>
+                          <Field label="Max team size">
+                            <input type="number" name="maxTeamSize" min={2} value={form.maxTeamSize ?? ''} onChange={handleChange} style={inputStyle} />
+                          </Field>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* STEP 3 — Settings */}
+                  {createStep === 3 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
+                      <Field label={`Tags (${form.tags.length} / ${MAX_TAGS})`}>
+                        <TagPicker tags={form.tags} onChange={(tags) => setForm((prev) => ({ ...prev, tags }))} />
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Tags help students discover your event.</span>
+                      </Field>
+
+                      {/* Attendance toggle */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--card-bg)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' }}>
+                        <div>
+                          <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 700, color: 'var(--text)' }}>Attendance tracking</p>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Enable QR-based attendance for this event</p>
+                        </div>
+                        <label style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, flexShrink: 0 }}>
+                          <input type="checkbox" checked={form.attendanceEnabled}
+                            onChange={(e) => setForm((prev) => ({ ...prev, attendanceEnabled: e.target.checked, certificatesEnabled: e.target.checked ? prev.certificatesEnabled : false }))}
+                            style={{ opacity: 0, width: 0, height: 0, position: 'absolute' }} />
+                          <span style={{ position: 'absolute', inset: 0, borderRadius: 99, background: form.attendanceEnabled ? 'var(--primary)' : 'var(--border)', cursor: 'pointer', transition: 'background 0.2s' }} />
+                          <span style={{ position: 'absolute', top: 3, left: form.attendanceEnabled ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left 0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }} />
+                        </label>
+                      </div>
+
+                      {/* Certificates toggle */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--card-bg)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)', opacity: form.attendanceEnabled ? 1 : 0.4 }}>
+                        <div>
+                          <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 700, color: 'var(--text)' }}>Certificates</p>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Attendees can download a certificate after attending</p>
+                        </div>
+                        <label style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, flexShrink: 0 }}>
+                          <input type="checkbox" checked={form.certificatesEnabled} disabled={!form.attendanceEnabled}
+                            onChange={(e) => setForm((prev) => ({ ...prev, certificatesEnabled: e.target.checked }))}
+                            style={{ opacity: 0, width: 0, height: 0, position: 'absolute' }} />
+                          <span style={{ position: 'absolute', inset: 0, borderRadius: 99, background: form.certificatesEnabled ? 'var(--primary)' : 'var(--border)', cursor: form.attendanceEnabled ? 'pointer' : 'not-allowed', transition: 'background 0.2s' }} />
+                          <span style={{ position: 'absolute', top: 3, left: form.certificatesEnabled ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left 0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }} />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Modal footer */}
+                <div style={{ padding: '16px 28px 24px', borderTop: '1px solid var(--border)', display: 'flex', gap: 10, justifyContent: 'space-between', flexShrink: 0 }}>
+                  <button type="button" onClick={() => { if (createStep > 1) setCreateStep(s => s - 1); else { setCreateModalOpen(false); clearForm(); } }}
+                    className="btn btn-outline" style={{ minWidth: 90 }}>
+                    {createStep === 1 ? 'Cancel' : '← Back'}
+                  </button>
+                  {createStep < 3 ? (
+                    <button type="button" onClick={() => setCreateStep(s => s + 1)} className="btn btn-gradient" style={{ minWidth: 120 }}>
+                      Next →
+                    </button>
+                  ) : (
+                    <button type="submit" className="btn btn-gradient" style={{ minWidth: 140 }}>
+                      {editingId ? 'Update Event' : 'Create Event'}
+                    </button>
+                  )}
+                </div>
+              </form>
             </div>
-            <form onSubmit={handleSubmit} className="event-form">
-              <section className="event-form-section">
-                <div className="event-form-section-heading">
-                  <span className="event-form-section-number">01</span>
-                  <div><h3>Basic information</h3><p>Give your event a clear identity and a place to happen.</p></div>
-                </div>
-                <div className="event-form-fields">
-                  <div className="event-form-field-full"><Field label="Event title"><input name="title" value={form.title} onChange={handleChange} placeholder="e.g. Annual Hackathon 2025" style={inputStyle} required /></Field></div>
-                  <div className="event-form-field-full"><Field label="About"><textarea name="about" value={form.about} onChange={handleChange} placeholder="A short summary shown on event cards" style={{ ...inputStyle, minHeight: 72, resize: 'vertical' }} /><span className="event-form-hint">{form.about.trim() ? form.about.trim().split(/\s+/).length : 0} / 30 words</span></Field></div>
-                  <div className="event-form-field-full"><Field label="Full description"><textarea name="description" value={form.description} onChange={handleChange} placeholder="Describe what attendees can expect" style={{ ...inputStyle, minHeight: 132, resize: 'vertical' }} required /></Field></div>
-                  <div className="event-form-grid">
-                    <Field label="Category"><select name="type" value={form.type} onChange={handleChange} style={selectStyle}>{['hackathon', 'tech', 'seminar', 'games', 'movie', 'other'].map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}</select></Field>
-                    <Field label="Location / venue"><input name="location" value={form.location} onChange={handleChange} placeholder="Venue / Room" style={inputStyle} required /></Field>
-                  </div>
-                </div>
-              </section>
-
-              <section className="event-form-section">
-                <div className="event-form-section-heading"><span className="event-form-section-number">02</span><div><h3>Schedule &amp; registration</h3><p>Set the timing, capacity, and audience for registration.</p></div></div>
-                <div className="event-form-grid">
-                  <Field label="Event date"><input type="date" name="date" value={form.date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} style={inputStyle} required /></Field>
-                  <Field label="Event time"><input type="time" name="time" value={form.time} onChange={handleChange} style={inputStyle} required /></Field>
-                  <Field label="Registration deadline"><input type="datetime-local" name="registrationDeadline" value={form.registrationDeadline} onChange={handleChange} min={new Date().toISOString().slice(0, 16)} style={inputStyle} required /></Field>
-                  <Field label="Maximum registrations"><input type="number" name="maxRegistrations" value={form.maxRegistrations} onChange={handleChange} min={1} style={inputStyle} required /></Field>
-                  <Field label="Who can register?"><select name="eligibility" value={form.eligibility} onChange={handleChange} style={selectStyle}><option value="all">Open to all colleges</option><option value="own_college">My college students only</option></select><span className="event-form-hint">{form.eligibility === 'own_college' ? 'Only students from your college' : 'Students from any college'}</span></Field>
-                </div>
-              </section>
-
-              <section className="event-form-section">
-                <div className="event-form-section-heading"><span className="event-form-section-number">03</span><div><h3>Event format</h3><p>Choose how people will participate.</p></div></div>
-                <div className="event-form-grid">
-                  <Field label="Participation type"><select name="eventType" value={form.eventType} onChange={handleChange} style={selectStyle}><option value="individual">Individual</option><option value="team">Team</option></select></Field>
-                  {form.eventType === 'team' && <><Field label="Minimum team size"><input type="number" name="minTeamSize" min={2} value={form.minTeamSize ?? ''} onChange={handleChange} style={inputStyle} /></Field><Field label="Maximum team size"><input type="number" name="maxTeamSize" min={2} value={form.maxTeamSize ?? ''} onChange={handleChange} style={inputStyle} /></Field></>}
-                </div>
-              </section>
-
-              <section className="event-form-section event-form-section-settings">
-                <button type="button" className="event-form-settings-toggle" onClick={() => setAdditionalSettingsOpen((open) => !open)} aria-expanded={additionalSettingsOpen}>
-                  <span className="event-form-section-heading"><span className="event-form-section-number">04</span><span><strong>Additional settings</strong><small>Tags, attendance, and certificates</small></span></span>
-                  <span className="event-form-chevron" aria-hidden="true">{additionalSettingsOpen ? '−' : '+'}</span>
-                </button>
-                {additionalSettingsOpen && <div className="event-form-settings-body">
-                  <Field label={`Tags / keywords (${form.tags.length} / ${MAX_TAGS})`}><TagPicker tags={form.tags} onChange={(tags) => setForm((prev) => ({ ...prev, tags }))} /><span className="event-form-hint">Tags help students discover your event via search.</span></Field>
-                  <div className="event-form-setting-row"><div><strong>Attendance</strong><span>Allow attendance to be recorded for this event.</span></div><input type="checkbox" checked={form.attendanceEnabled} onChange={(e) => setForm((prev) => ({ ...prev, attendanceEnabled: e.target.checked, certificatesEnabled: e.target.checked ? prev.certificatesEnabled : false }))} /></div>
-                  <div className={`event-form-setting-row${form.attendanceEnabled ? '' : ' is-disabled'}`}><div><strong>Certificates</strong><span>Attendees can download a certificate after the event.</span></div><input type="checkbox" checked={form.certificatesEnabled} disabled={!form.attendanceEnabled} onChange={(e) => setForm((prev) => ({ ...prev, certificatesEnabled: e.target.checked }))} /></div>
-                </div>}
-              </section>
-
-              <div className="event-form-actions"><button type="submit" className="btn btn-primary">{editingId ? 'Update Event' : 'Create Event'}</button>{editingId && <button type="button" onClick={clearForm} className="btn btn-outline">Cancel</button>}</div>
-            </form>
           </div>
         )}
 
