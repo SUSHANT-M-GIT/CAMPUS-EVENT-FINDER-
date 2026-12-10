@@ -731,17 +731,14 @@ export default function UserDashboardPage() {
                 return (
                   <article key={event._id} className="event-card">
                     {bannerUrl ? (
-                      <img
-                        src={bannerUrl}
-                        alt={event.title}
-                        style={{
-                          width: '100%',
-                          height: 180,
-                          objectFit: 'cover',
-                          display: 'block',
-                          borderRadius: '14px 14px 0 0',
-                        }}
-                      />
+                      <div style={{ width: '100%', height: 180, overflow: 'hidden', borderRadius: '14px 14px 0 0', background: 'linear-gradient(135deg,#1e1b4b 0%,#4f46e5 60%,#818cf8 100%)' }}>
+                        <img
+                          src={bannerUrl}
+                          alt={event.title}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      </div>
                     ) : (
                       <div
                         style={{

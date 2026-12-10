@@ -1432,16 +1432,27 @@ export default function AdminDashboardPage() {
                         : ev.bannerImage)
                       : null;
                     return bannerUrl ? (
-                      <div style={{ position: 'relative' }}>
+                      <div style={{ position: 'relative', width: '100%', height: 180, overflow: 'hidden', borderRadius: '14px 14px 0 0' }}>
                         <img
                           src={bannerUrl}
                           alt={ev.title}
                           style={{
                             width: '100%',
-                            height: 180,
+                            height: '100%',
                             objectFit: 'cover',
                             display: 'block',
-                            borderRadius: '14px 14px 0 0',
+                          }}
+                          onError={(e) => {
+                            // If image fails to load, hide it and show gradient fallback
+                            const target = e.currentTarget;
+                            target.style.display = 'none';
+                            const parent = target.parentElement;
+                            if (parent) {
+                              parent.style.background = 'linear-gradient(135deg,#1e1b4b 0%,#4f46e5 60%,#818cf8 100%)';
+                              parent.style.display = 'flex';
+                              parent.style.alignItems = 'center';
+                              parent.style.justifyContent = 'center';
+                            }
                           }}
                         />
                         <div style={{ position: 'absolute', top: 10, left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
