@@ -64,7 +64,7 @@ function buildFormData(payload: EventPayload): FormData {
   fd.append('certificatesEnabled', String(payload.certificatesEnabled ?? false));
   // Banner image — file upload takes priority over Google Drive link
   if (payload.imageFile) {
-    fd.append('bannerImage', payload.imageFile);
+    fd.append('image', payload.imageFile);
   } else if (payload.gdriveLink?.trim()) {
     fd.append('gdriveLink', payload.gdriveLink.trim());
   }
