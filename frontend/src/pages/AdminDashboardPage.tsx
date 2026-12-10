@@ -391,7 +391,7 @@ export default function AdminDashboardPage() {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'events' | 'attendance'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'events' | 'management' | 'attendance'>('overview');
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createStep, setCreateStep] = useState(1);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -741,6 +741,7 @@ export default function AdminDashboardPage() {
             <PlusCircle size={16} /> Create Event
           </button>
           <NavItem id="events" icon={<Calendar size={16} />} label="My Events" />
+          <NavItem id="management" icon={<GraduationCap size={16} />} label="Event Management" />
           <NavItem id="attendance" icon={<QrCode size={16} />} label="Attendance" />
         </nav>
 
@@ -794,6 +795,7 @@ export default function AdminDashboardPage() {
           <h1>
             {activeTab === 'overview' && 'Dashboard'}
             {activeTab === 'events' && 'My Events'}
+            {activeTab === 'management' && 'Event Management'}
             {activeTab === 'attendance' && 'Attendance'}
           </h1>
           <p>
@@ -1218,8 +1220,7 @@ export default function AdminDashboardPage() {
                 <div style={{ padding: '0 28px 8px', overflowY: 'auto', flex: 1 }}>
 
                   {/* STEP 1 — Basics */}
-                  {createStep === 1 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
+                  <div style={{ display: createStep === 1 ? 'flex' : 'none', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
                       <Field label="Event title *">
                         <input name="title" value={form.title} onChange={handleChange} placeholder="e.g. Annual Hackathon 2025" style={inputStyle} required />
                       </Field>
@@ -1242,12 +1243,10 @@ export default function AdminDashboardPage() {
                           <input name="location" value={form.location} onChange={handleChange} placeholder="Room / Building" style={inputStyle} required />
                         </Field>
                       </div>
-                    </div>
-                  )}
+                  </div>
 
                   {/* STEP 2 — Schedule */}
-                  {createStep === 2 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
+                  <div style={{ display: createStep === 2 ? 'flex' : 'none', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                         <Field label="Event date *">
                           <input type="date" name="date" value={form.date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} style={inputStyle} required />
@@ -1286,12 +1285,10 @@ export default function AdminDashboardPage() {
                           </Field>
                         </div>
                       )}
-                    </div>
-                  )}
+                  </div>
 
                   {/* STEP 3 — Settings */}
-                  {createStep === 3 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
+                  <div style={{ display: createStep === 3 ? 'flex' : 'none', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
                       <Field label={`Tags (${form.tags.length} / ${MAX_TAGS})`}>
                         <TagPicker tags={form.tags} onChange={(tags) => setForm((prev) => ({ ...prev, tags }))} />
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Tags help students discover your event.</span>
@@ -1326,8 +1323,7 @@ export default function AdminDashboardPage() {
                           <span style={{ position: 'absolute', top: 3, left: form.certificatesEnabled ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left 0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }} />
                         </label>
                       </div>
-                    </div>
-                  )}
+                  </div>
                 </div>
 
                 {/* Modal footer */}
@@ -1631,6 +1627,78 @@ export default function AdminDashboardPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/*  EVENT MANAGEMENT TAB  */}
+        {activeTab === 'management' && (
+          <div className="anim-fade-up">
+            <p style={{ marginBottom: 20, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Select any of your events to edit its settings. Only you can edit events you created.
+            </p>
+            {myEvents.length === 0 ? (
+              <EmptyState icon="📅" title="No events yet" description="Create your first event to manage it here." action={
+                <button type="button" className="btn btn-gradient" onClick={() => { setCreateModalOpen(true); setCreateStep(1); clearForm(); }}>+ Create Event</button>
+              } />
+            ) : (
+              <div style={{ display: 'grid', gap: 12 }}>
+                {myEvents.map((ev) => {
+                  const isOpen = new Date(ev.registrationDeadline) > new Date();
+                  return (
+                    <div key={ev._id} style={{
+                      background: 'var(--surface-2)', border: '1px solid var(--border)',
+                      borderRadius: 14, padding: '16px 20px',
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      gap: 16, flexWrap: 'wrap',
+                    }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                          <span style={{
+                            background: 'rgba(108,99,255,0.12)', color: '#a5b4fc',
+                            borderRadius: 99, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'capitalize',
+                          }}>{ev.type}</span>
+                          <span style={{
+                            background: isOpen ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)',
+                            color: isOpen ? '#4ade80' : '#f87171',
+                            borderRadius: 99, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 700,
+                          }}>{isOpen ? 'Active' : 'Closed'}</span>
+                        </div>
+                        <h4 style={{ margin: '0 0 3px', color: 'var(--text)', fontSize: '0.95rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {ev.title}
+                        </h4>
+                        <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                          {new Date(ev.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })} · {ev.location}
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(ev)}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          ✏️ Edit Settings
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setScannerTarget({ eventId: ev._id, eventTitle: ev.title, certificatesEnabled: ev.certificatesEnabled })}
+                          className="btn btn-sm"
+                          style={{ background: 'rgba(168,85,247,0.15)', color: '#c084fc', border: '1px solid rgba(168,85,247,0.3)' }}
+                        >
+                          QR Scanner
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(ev)}
+                          className="btn btn-danger btn-sm"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
