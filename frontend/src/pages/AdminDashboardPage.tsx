@@ -61,6 +61,8 @@ const defaultForm = {
   title: '',
   about: '',
   description: '',
+  imageFile: null as File | null,
+  gdriveLink: '',
   eventType: 'individual' as 'individual' | 'team',
   minTeamSize: null as number | null,
   maxTeamSize: null as number | null,
@@ -581,6 +583,8 @@ export default function AdminDashboardPage() {
       title: ev.title,
       about: ev.about ?? '',
       description: ev.description,
+      imageFile: null,
+      gdriveLink: '',
       eventType: ev.eventType ?? 'individual',
       minTeamSize: ev.minTeamSize ?? null,
       maxTeamSize: ev.maxTeamSize ?? null,
@@ -1156,16 +1160,16 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/*  3-STEP CREATE / EDIT MODAL  */}
-        {createModalOpen && (
-          <div
-            style={{
-              position: 'fixed', inset: 0, zIndex: 200,
-              background: 'rgba(9,9,18,0.75)', backdropFilter: 'blur(8px)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-            }}
-            onClick={(e) => { if (e.target === e.currentTarget) { setCreateModalOpen(false); clearForm(); } }}
-          >
+        {/*  3-STEP CREATE / EDIT MODAL — always mounted, shown/hidden via display  */}
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 200,
+            background: 'rgba(9,9,18,0.75)', backdropFilter: 'blur(8px)',
+            display: createModalOpen ? 'flex' : 'none',
+            alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+          onClick={(e) => { if (e.target === e.currentTarget) { setCreateModalOpen(false); clearForm(); } }}
+        >
             <div style={{
               width: '100%', maxWidth: 560, background: 'var(--surface-2)',
               borderRadius: 24, border: '1px solid var(--border)',
@@ -1243,6 +1247,23 @@ export default function AdminDashboardPage() {
                           <input name="location" value={form.location} onChange={handleChange} placeholder="Room / Building" style={inputStyle} required />
                         </Field>
                       </div>
+                      <Field label="Event Banner Image">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setForm((prev) => ({ ...prev, imageFile: e.target.files?.[0] ?? null }))}
+                          style={{ ...inputStyle, padding: '8px 14px', cursor: 'pointer' }}
+                        />
+                        {form.imageFile && (
+                          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <img src={URL.createObjectURL(form.imageFile)} alt="preview" style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 6 }} />
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{form.imageFile.name}</span>
+                            <button type="button" onClick={() => setForm((prev) => ({ ...prev, imageFile: null }))}
+                              style={{ background: 'none', border: 0, color: 'var(--danger)', cursor: 'pointer', fontSize: '0.8rem' }}>✕ Remove</button>
+                          </div>
+                        )}
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>This image will appear on the event card everywhere.</span>
+                      </Field>
                   </div>
 
                   {/* STEP 2 — Schedule */}
@@ -1363,7 +1384,6 @@ export default function AdminDashboardPage() {
               </form>
             </div>
           </div>
-        )}
 
         {/*  MY EVENTS TAB  */}
         {activeTab === 'events' && (
