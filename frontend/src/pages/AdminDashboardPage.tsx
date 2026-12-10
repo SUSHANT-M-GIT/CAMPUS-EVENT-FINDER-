@@ -1337,7 +1337,25 @@ export default function AdminDashboardPage() {
                     {createStep === 1 ? 'Cancel' : '← Back'}
                   </button>
                   {createStep < 3 ? (
-                    <button type="button" onClick={() => setCreateStep(s => s + 1)} className="btn btn-gradient" style={{ minWidth: 120 }}>
+                    <button type="button" onClick={() => {
+                      if (createStep === 1) {
+                        if (!form.title.trim()) { alert('Event title is required.'); return; }
+                        if (!form.description.trim()) { alert('Full description is required.'); return; }
+                        if (!form.location.trim()) { alert('Venue is required.'); return; }
+                      }
+                      if (createStep === 2) {
+                        if (!form.date) { alert('Event date is required.'); return; }
+                        if (!form.time) { alert('Event time is required.'); return; }
+                        if (!form.registrationDeadline) { alert('Registration deadline is required.'); return; }
+                        if (!form.maxRegistrations || Number(form.maxRegistrations) < 1) { alert('Max registrations must be at least 1.'); return; }
+                        const ed = new Date(form.date);
+                        const dd = new Date(form.registrationDeadline);
+                        const today = new Date(); today.setHours(0,0,0,0); ed.setHours(0,0,0,0);
+                        if (ed < today) { alert('Event date cannot be in the past.'); return; }
+                        if (dd > ed) { alert('Registration deadline cannot be after the event date.'); return; }
+                      }
+                      setCreateStep(s => s + 1);
+                    }} className="btn btn-gradient" style={{ minWidth: 120 }}>
                       Next →
                     </button>
                   ) : (
