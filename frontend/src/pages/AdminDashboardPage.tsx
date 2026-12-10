@@ -39,6 +39,9 @@ import { getEventFeedback } from '../services/feedbackService';
 import { getComments, addComment, deleteComment } from '../services/commentService';
 import QrScannerModal from '../components/QrScannerModal';
 import type { EventItem, FeedbackItem, CommentItem, RegistrationItem } from '../types';
+import api from '../services/api';
+
+const API_BASE = (api.defaults.baseURL ?? '').replace(/\/api\/?$/, '');
 
 // Chart colours
 const CHART_COLORS = ['#4f46e5', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444'];
@@ -1388,41 +1391,50 @@ export default function AdminDashboardPage() {
                   }}
                 >
                   {/* card header */}
-                  <div
-                    style={{
-                      background: 'var(--grad-primary)',
-                      padding: '14px 16px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span
-                      style={{
-                        background: 'var(--primary)',
-                        color: 'var(--text)',
-                        borderRadius: 99,
-                        padding: '2px 10px',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        textTransform: 'capitalize',
-                      }}
-                    >
-                      {ev.type}
-                    </span>
-                    <span
-                      style={{
-                        background: isOpen ? '#dcfce7' : '#fee2e2',
-                        color: isOpen ? '#166534' : '#991b1b',
-                        borderRadius: 99,
-                        padding: '2px 10px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {isOpen ? 'Active' : 'Closed'}
-                    </span>
-                  </div>
+                  {(() => {
+                    const bannerUrl = ev.bannerImage
+                      ? (ev.bannerImage.startsWith('/uploads') || !ev.bannerImage.startsWith('http')
+                        ? `${API_BASE}${ev.bannerImage}`
+                        : ev.bannerImage)
+                      : null;
+                    return bannerUrl ? (
+                      <div style={{ position: 'relative' }}>
+                        <img
+                          src={bannerUrl}
+                          alt={ev.title}
+                          style={{
+                            width: '100%',
+                            height: 180,
+                            objectFit: 'cover',
+                            display: 'block',
+                            borderRadius: '14px 14px 0 0',
+                          }}
+                        />
+                        <div style={{ position: 'absolute', top: 10, left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ background: 'rgba(30,27,75,0.75)', color: '#fff', borderRadius: 99, padding: '2px 10px', fontSize: '0.75rem', fontWeight: 700, textTransform: 'capitalize' }}>
+                            {ev.type}
+                          </span>
+                          <span style={{ background: isOpen ? 'rgba(220,252,231,0.9)' : 'rgba(254,226,226,0.9)', color: isOpen ? '#166534' : '#991b1b', borderRadius: 99, padding: '2px 10px', fontSize: '0.75rem', fontWeight: 600 }}>
+                            {isOpen ? 'Active' : 'Closed'}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ position: 'relative', width: '100%', height: 180, background: 'linear-gradient(135deg,#1e1b4b 0%,#4f46e5 60%,#818cf8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '14px 14px 0 0' }}>
+                        <span style={{ color: '#fff', fontWeight: 700, fontSize: '1rem', textTransform: 'capitalize', letterSpacing: '0.04em', opacity: 0.9 }}>
+                          {ev.type}
+                        </span>
+                        <div style={{ position: 'absolute', top: 10, left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ background: 'rgba(30,27,75,0.75)', color: '#fff', borderRadius: 99, padding: '2px 10px', fontSize: '0.75rem', fontWeight: 700, textTransform: 'capitalize' }}>
+                            {ev.type}
+                          </span>
+                          <span style={{ background: isOpen ? 'rgba(220,252,231,0.9)' : 'rgba(254,226,226,0.9)', color: isOpen ? '#166534' : '#991b1b', borderRadius: 99, padding: '2px 10px', fontSize: '0.75rem', fontWeight: 600 }}>
+                            {isOpen ? 'Active' : 'Closed'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <div style={{ padding: '16px' }}>
                     <h4 style={{ margin: '0 0 6px', color: 'var(--text)', fontSize: '1rem' }}>

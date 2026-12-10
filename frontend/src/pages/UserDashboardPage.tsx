@@ -723,8 +723,42 @@ export default function UserDashboardPage() {
                 const openSlots = Math.max(maximum - (event.registrationCount ?? 0), 0);
                 const descriptionWords = event.description?.trim().split(/\s+/) ?? [];
                 void descriptionWords; // kept for potential future use
+                const bannerUrl = event.bannerImage
+                  ? (event.bannerImage.startsWith('/uploads') || !event.bannerImage.startsWith('http')
+                    ? `${API_BASE}${event.bannerImage}`
+                    : event.bannerImage)
+                  : null;
                 return (
                   <article key={event._id} className="event-card">
+                    {bannerUrl ? (
+                      <img
+                        src={bannerUrl}
+                        alt={event.title}
+                        style={{
+                          width: '100%',
+                          height: 180,
+                          objectFit: 'cover',
+                          display: 'block',
+                          borderRadius: '14px 14px 0 0',
+                        }}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: 180,
+                          background: 'linear-gradient(135deg,#1e1b4b 0%,#4f46e5 60%,#818cf8 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '14px 14px 0 0',
+                        }}
+                      >
+                        <span style={{ color: '#fff', fontWeight: 700, fontSize: '1rem', textTransform: 'capitalize', letterSpacing: '0.04em', opacity: 0.9 }}>
+                          {event.type}
+                        </span>
+                      </div>
+                    )}
                     <div className="event-card-body">
                       {/* Type + Status badges */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>

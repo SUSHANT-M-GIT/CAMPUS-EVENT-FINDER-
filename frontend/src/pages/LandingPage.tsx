@@ -100,6 +100,9 @@ const FEATURES = [
   },
 ];
 
+// ── API base ──────────────────────────────────────────────────────────────────
+const API_BASE = (api.defaults.baseURL ?? '').replace(/\/api\/?$/, '');
+
 // ── Event image fallbacks ─────────────────────────────────────────────────────
 const FALLBACK_IMGS = [
   'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600',
@@ -339,11 +342,17 @@ export default function LandingPage() {
             ).map((ev, i) => (
               <div key={ev._id} className="land-event-card">
                 <img
-                  src={FALLBACK_IMGS[i % 3]}
+                  src={
+                    events.length > 0 && ev.bannerImage
+                      ? (ev.bannerImage.startsWith('/uploads') || !ev.bannerImage.startsWith('http')
+                        ? `${API_BASE}${ev.bannerImage}`
+                        : ev.bannerImage)
+                      : FALLBACK_IMGS[i % 3]
+                  }
                   alt={ev.title}
                   className="land-event-img"
                   style={{ filter: 'brightness(0.88)' }}
-                  onError={e => { (e.target as HTMLImageElement).src = FALLBACK_IMGS[0]; }}
+                  onError={e => { (e.target as HTMLImageElement).src = FALLBACK_IMGS[i % 3]; }}
                 />
                 <div className="land-event-body">
                   <span className="land-event-tag">{ev.type}</span>
